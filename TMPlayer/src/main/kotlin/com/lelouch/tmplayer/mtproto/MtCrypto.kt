@@ -4,9 +4,7 @@ import java.math.BigInteger
 import java.security.MessageDigest
 import java.security.SecureRandom
 import javax.crypto.Cipher
-import javax.crypto.SecretKeyFactory
 import javax.crypto.spec.IvParameterSpec
-import javax.crypto.spec.PBEKeySpec
 import javax.crypto.spec.SecretKeySpec
 
 /**
@@ -270,7 +268,7 @@ internal object MtCrypto {
             }
 
             if (g != BigInteger.ONE && g != n) {
-                val p1 = g.longValueExact()
+                val p1 = g.toLong()
                 val p2 = pq / p1
                 return if (p1 <= p2) p1 to p2 else p2 to p1
             }
@@ -298,12 +296,8 @@ internal object MtCrypto {
         fun h(vararg parts: ByteArray) = sha256(*parts)
         fun sh(data: ByteArray, salt: ByteArray) = h(salt, data, salt)
         fun ph1(pw: ByteArray, s1: ByteArray, s2: ByteArray) = sh(sh(pw, s1), s2)
-        fun pbkdf2(pwHash: ByteArray, salt: ByteArray): ByteArray {
-            val factory = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA512")
-            // PBKDF2WithHmacSHA512 expects char[], use raw byte-to-char? NO — Telegram passes raw bytes to HMAC!
-            // Implement RFC 2898 PBKDF2-HMAC-SHA512 directly on ByteArray so arbitrary bytes in ph1 work identically on Android & JVM!
-            return pbkdf2HmacSha512(pwHash, salt, 100_000, 64)
-        }
+        fun pbkdf2(pwHash: ByteArray, salt: ByteArray): ByteArray =
+            pbkdf2HmacSha512(pwHash, salt, 100_000, 64)
 
         val pwBytes = password.toByteArray(Charsets.UTF_8)
         val xBytes = sh(pbkdf2(ph1(pwBytes, salt1, salt2), salt1), salt2)

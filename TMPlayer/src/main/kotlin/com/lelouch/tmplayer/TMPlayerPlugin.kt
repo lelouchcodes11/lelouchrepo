@@ -1,6 +1,7 @@
 package com.lelouch.tmplayer
 
 import android.content.Context
+import android.widget.Toast
 import com.lagradost.cloudstream3.plugins.CloudstreamPlugin
 import com.lagradost.cloudstream3.plugins.Plugin
 
@@ -10,7 +11,18 @@ class TMPlayerPlugin : Plugin() {
         registerMainAPI(TMPlayerProvider(context.applicationContext))
 
         openSettings = { settingsContext ->
-            TMPlayerSettingsDialog.show(settingsContext)
+            try {
+                TMPlayerSettingsDialog.show(settingsContext)
+            } catch (t: Throwable) {
+                runCatching {
+                    Toast.makeText(
+                        settingsContext,
+                        "TMPlayer Settings error: ${t.javaClass.simpleName}: ${t.message}",
+                        Toast.LENGTH_LONG,
+                    ).show()
+                }
+            }
         }
     }
 }
+

@@ -179,7 +179,9 @@ internal class TelegramStreamInterceptor(
         }
 
         private fun refreshFileReference(): TelegramVideoItem? {
-            val lock = refreshLocks.computeIfAbsent(itemKey) { Any() }
+            val lock = synchronized(refreshLocks) {
+                refreshLocks[itemKey] ?: Any().also { refreshLocks[itemKey] = it }
+            }
             synchronized(lock) {
                 val latest = itemLookup(itemKey)
                 if (latest != null && !latest.fileReference.contentEquals(currentItem.fileReference)) {

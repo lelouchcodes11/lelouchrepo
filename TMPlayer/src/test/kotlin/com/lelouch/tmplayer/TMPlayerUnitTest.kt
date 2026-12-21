@@ -157,6 +157,41 @@ class TMPlayerUnitTest {
     }
 
     @Test
+    fun miniQrMatchesNayukiBitForBit() {
+        val payloads = listOf(
+            "hi", // v1
+            "https://tmplayer.org", // v2
+            "tg://login?token=AQIDBAUGBwgJCgsMDQ4PEBESExQVFhcYGRobHB0eHyA", // v4
+            "tg://login?token=ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_", // v5
+            "a".repeat(115), // v7 (version info bits)
+            "b".repeat(160), // v9 (multi-group RS blocks + version info)
+            "c".repeat(205), // v10 (16-bit byte count + multi-group RS)
+        )
+        for (text in payloads) {
+            val actual = MiniQrCode.encodeText(text)
+            val seg = io.nayuki.qrcodegen.QrSegment.makeBytes(text.toByteArray(Charsets.UTF_8))
+            val expected = io.nayuki.qrcodegen.QrCode.encodeSegments(
+                listOf(seg),
+                io.nayuki.qrcodegen.QrCode.Ecc.MEDIUM,
+                1,
+                10,
+                actual.mask,
+                false,
+            )
+            assertEquals("QR size mismatch for len=${text.length}", expected.size, actual.size)
+            for (y in 0 until expected.size) {
+                for (x in 0 until expected.size) {
+                    assertEquals(
+                        "QR module mismatch at ($x,$y) for len=${text.length}",
+                        expected.getModule(x, y),
+                        actual.getModule(x, y),
+                    )
+                }
+            }
+        }
+    }
+
+    @Test
     fun liveTelegramDc2HandshakeAndConfig() {
         // Verifies live MTProto 2.0 DH-2048 handshake (req_pq_multi -> RSA_PAD -> req_DH_params -> set_client_DH_params -> dh_gen_ok)
         // against Telegram's real production DC2 server without needing any user login.

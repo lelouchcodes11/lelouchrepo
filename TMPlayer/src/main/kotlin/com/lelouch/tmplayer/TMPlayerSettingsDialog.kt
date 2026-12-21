@@ -24,7 +24,6 @@ import com.lelouch.tmplayer.mtproto.PhoneAuthResult
 import com.lelouch.tmplayer.mtproto.QrLoginState
 import com.lelouch.tmplayer.mtproto.TelegramChat
 import com.lelouch.tmplayer.mtproto.TelegramClient
-import io.nayuki.qrcodegen.QrCode
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
 
@@ -59,10 +58,12 @@ internal object TMPlayerSettingsDialog {
 
         val rootContainer = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
+            setBackgroundColor(Color.parseColor("#181C24"))
             setPadding(dp(18), dp(14), dp(18), dp(14))
         }
 
         val scroll = ScrollView(context).apply {
+            setBackgroundColor(Color.parseColor("#181C24"))
             addView(
                 rootContainer,
                 ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT),
@@ -75,14 +76,18 @@ internal object TMPlayerSettingsDialog {
         fun runOnUi(block: () -> Unit) {
             if (!alive.get()) return
             mainHandler.post {
-                if (alive.get()) block()
+                if (alive.get()) {
+                    runCatching { block() }
+                }
             }
         }
 
         fun runBg(block: () -> Unit) {
             if (!alive.get()) return
             executor.execute {
-                if (alive.get()) block()
+                if (alive.get()) {
+                    runCatching { block() }
+                }
             }
         }
 
@@ -582,7 +587,7 @@ internal object TMPlayerSettingsDialog {
 
     /** Generates a crisp black-on-white QR code [Bitmap] with a 4-module quiet zone. */
     internal fun renderQrBitmap(content: String, sizePx: Int = 320): Bitmap {
-        val qr = QrCode.encodeText(content, QrCode.Ecc.MEDIUM)
+        val qr = MiniQrCode.encodeText(content)
         val border = 4
         val modules = qr.size + border * 2
         val scale = maxOf(1, sizePx / modules)

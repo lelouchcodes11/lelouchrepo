@@ -400,7 +400,7 @@ internal class MtSession(
         val rsaKey = MtCrypto.PRODUCTION_RSA_KEYS.firstOrNull { k -> serverFps.any { it == k.fingerprint } }
             ?: throw IOException("No matching Telegram RSA key fingerprint found")
 
-        val pqVal = BigInteger(1, pqBytes).longValueExact()
+        val pqVal = BigInteger(1, pqBytes).toLong()
         val (pVal, qVal) = MtCrypto.factorizePq(pqVal)
         val pBytes = MtCrypto.bigIntToUnsignedBytes(BigInteger.valueOf(pVal))
         val qBytes = MtCrypto.bigIntToUnsignedBytes(BigInteger.valueOf(qVal))

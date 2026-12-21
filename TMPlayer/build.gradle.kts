@@ -1,11 +1,10 @@
 dependencies {
-    implementation("io.nayuki:qrcodegen:1.8.0")
-
+    testImplementation("io.nayuki:qrcodegen:1.8.0")
     testImplementation("junit:junit:4.13.2")
     testImplementation(kotlin("test"))
 }
 
-version = 1
+version = 2
 
 cloudstream {
     description = "Stream videos directly from your Telegram chats & channels (inspired by TMPlayer). Log in via QR code or phone number in Settings and pick chats for Home catalog rows."

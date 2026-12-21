@@ -135,15 +135,22 @@ internal class TelegramClient(private val store: TelegramSessionStore) {
 
     fun homeDc(): Int = homeDcId
 
+    private val sessionsLock = Any()
+
     private fun sessionFor(dcId: Int): MtSession {
-        return sessions.computeIfAbsent(dcId) { id ->
-            val saved = store.loadDcAuth(id)
-            MtSession(
-                dcId = id,
-                apiIdProvider = { requireApiCredentials().first },
-                initialAuth = saved,
-                onAuthUpdated = { updated -> store.saveDcAuth(updated) },
-            )
+        sessions[dcId]?.let { return it }
+        return synchronized(sessionsLock) {
+            sessions[dcId] ?: run {
+                val saved = store.loadDcAuth(dcId)
+                val created = MtSession(
+                    dcId = dcId,
+                    apiIdProvider = { requireApiCredentials().first },
+                    initialAuth = saved,
+                    onAuthUpdated = { updated -> store.saveDcAuth(updated) },
+                )
+                sessions[dcId] = created
+                created
+            }
         }
     }
 
