@@ -1,0 +1,8 @@
+{
+  "name": "Lelouch CloudStream Extensions",
+  "description": "CloudStream extensions by lelouchcodes11 (TMPlayer Telegram media player and more)",
+  "manifestVersion": 1,
+  "pluginLists": [
+    "https://raw.githubusercontent.com/lelouchcodes11/lelouchrepo/builds/plugins.json"
+  ]
+}

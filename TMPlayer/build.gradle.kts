@@ -1,0 +1,51 @@
+dependencies {
+    implementation("io.nayuki:qrcodegen:1.8.0")
+
+    testImplementation("junit:junit:4.13.2")
+    testImplementation(kotlin("test"))
+}
+
+version = 1
+
+cloudstream {
+    description = "Stream videos directly from your Telegram chats & channels (inspired by TMPlayer). Log in via QR code or phone number in Settings and pick chats for Home catalog rows."
+    authors = listOf("lelouchcodes11")
+
+    /**
+     * 0: Down
+     * 1: Ok
+     * 2: Slow
+     * 3: Beta-only
+     */
+    status = 1
+
+    tvTypes = listOf("Movie", "TvSeries", "Anime", "Others")
+
+    requiresResources = false
+    language = "en"
+
+    iconUrl = "https://raw.githubusercontent.com/dracu-lah/TMPlayer/main/art/player.svg"
+}
+
+android {
+    buildFeatures {
+        buildConfig = true
+    }
+
+    defaultConfig {
+        val tgApiId = (rootProject.extra["tgApiId"] as? Int) ?: 0
+        val tgApiHash = ((rootProject.extra["tgApiHash"] as? String) ?: "").trim()
+        // Lightweight compile-time XOR obfuscation so automated scanners / plain `strings`
+        // cannot trivially scrape the app credentials from classes.dex.
+        val mask = 0x5A
+        val obfuscatedId = if (tgApiId > 0) (tgApiId xor 0x3C5A791B) else 0
+        val obfuscatedHashHex = tgApiHash.toByteArray(Charsets.UTF_8)
+            .mapIndexed { idx, b ->
+                val v = (b.toInt() and 0xff) xor ((mask + idx * 17) and 0xff)
+                "%02x".format(v)
+            }
+            .joinToString("")
+        buildConfigField("int", "TG_API_ID_OBF", obfuscatedId.toString())
+        buildConfigField("String", "TG_API_HASH_OBF", "\"$obfuscatedHashHex\"")
+    }
+}
