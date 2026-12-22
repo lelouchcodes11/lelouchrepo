@@ -37,6 +37,7 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import okhttp3.Interceptor
 import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
@@ -151,8 +152,17 @@ internal class TMPlayerProvider(private val appContext: Context) : MainAPI() {
             )
         }
 
-        val videos = withContext(Dispatchers.IO) {
-            client.listChatVideos(chat = chat, query = "", offsetId = offsetId, limit = PAGE_SIZE)
+        val videos = try {
+            withContext(Dispatchers.IO) {
+                client.listChatVideos(chat = chat, query = "", offsetId = offsetId, limit = PAGE_SIZE)
+            }
+        } catch (t: Throwable) {
+            val msg = (t.message ?: t.javaClass.simpleName).take(80)
+            val errCard = newMovieSearchResponse("Telegram error: $msg", "$mainUrl/tmplayer/error", TvType.Others)
+            return newHomePageResponse(
+                HomePageList(request.name, listOf(errCard), isHorizontalImages = !useVerticalPosters),
+                hasNext = false,
+            )
         }
 
         val nextOffset = videos.minOfOrNull { it.msgId } ?: 0
@@ -289,7 +299,7 @@ internal class TMPlayerProvider(private val appContext: Context) : MainAPI() {
                 }
             }
             tmdbDetails?.imdbId?.let { addImdbId(it) }
-            tmdbDetails?.id?.let { addTMDbId(it.toString()) }
+            tmdbDetails?.id?.takeIf { it > 0 }?.let { addTMDbId(it.toString()) }
             tmdbDetails?.trailerUrl?.let { trailer ->
                 runCatching { addTrailer(trailer) }
             }
@@ -352,14 +362,22 @@ internal class TMPlayerProvider(private val appContext: Context) : MainAPI() {
             return items.map { (item, chatTitle) -> toSearchResponse(item, chatTitle, null, null) }
         }
         val gate = Semaphore(6)
-        return coroutineScope {
-            items.map { (item, chatTitle) ->
-                async(Dispatchers.IO) {
-                    val parsed = MediaTitleParser.parse(item.fileName, item.caption)
-                    val tmdb = gate.withPermit { tmdbClient.searchCard(parsed) }
-                    toSearchResponse(item, chatTitle, parsed, tmdb)
-                }
-            }.awaitAll()
+        val enriched = withTimeoutOrNull(7_500L) {
+            coroutineScope {
+                items.map { (item, chatTitle) ->
+                    async(Dispatchers.IO) {
+                        val parsed = MediaTitleParser.parse(item.fileName, item.caption)
+                        val tmdb = runCatching {
+                            gate.withPermit { tmdbClient.searchCard(parsed) }
+                        }.getOrNull()
+                        toSearchResponse(item, chatTitle, parsed, tmdb)
+                    }
+                }.awaitAll()
+            }
+        }
+        return enriched ?: items.map { (item, chatTitle) ->
+            val parsed = MediaTitleParser.parse(item.fileName, item.caption)
+            toSearchResponse(item, chatTitle, parsed, null)
         }
     }
 

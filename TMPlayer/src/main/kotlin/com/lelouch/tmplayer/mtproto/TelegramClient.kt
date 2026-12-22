@@ -525,18 +525,58 @@ internal class TelegramClient(private val store: TelegramSessionStore) {
         limit: Int = 30,
     ): List<TelegramVideoItem> {
         val byMsgId = LinkedHashMap<Int, TelegramVideoItem>()
+        var firstErr: Throwable? = null
 
         // 1. Native Telegram videos (MP4/streaming videos)
-        val videos = searchMessagesWithFilter(chat, query, TlIds.FILTER_VIDEO, offsetId, limit)
-        for (v in videos) byMsgId[v.msgId] = v
+        runCatching {
+            searchMessagesWithFilter(chat, query, TlIds.FILTER_VIDEO, offsetId, limit)
+        }.onSuccess { videos ->
+            for (v in videos) byMsgId[v.msgId] = v
+        }.onFailure { firstErr = it }
 
         // 2. Document-uploaded videos (MKV, AVI, large MP4 files in channels/groups)
-        val docs = searchMessagesWithFilter(chat, query, TlIds.FILTER_DOCUMENT, offsetId, limit)
-        for (v in docs) {
-            if (!byMsgId.containsKey(v.msgId)) byMsgId[v.msgId] = v
+        runCatching {
+            searchMessagesWithFilter(chat, query, TlIds.FILTER_DOCUMENT, offsetId, limit)
+        }.onSuccess { docs ->
+            for (v in docs) {
+                if (!byMsgId.containsKey(v.msgId)) byMsgId[v.msgId] = v
+            }
+        }.onFailure { if (firstErr == null) firstErr = it }
+
+        // 3. Fallback to recent chat history if server search returned nothing on an unfiltered browse
+        if (byMsgId.isEmpty() && query.isBlank()) {
+            runCatching {
+                fetchHistoryVideos(chat, offsetId, minOf(limit * 2, 50))
+            }.onSuccess { hist ->
+                for (v in hist) byMsgId[v.msgId] = v
+            }.onFailure { if (firstErr == null) firstErr = it }
+        }
+
+        if (byMsgId.isEmpty() && firstErr != null) {
+            throw firstErr!!
         }
 
         return byMsgId.values.sortedByDescending { it.msgId }.take(limit)
+    }
+
+    private fun fetchHistoryVideos(
+        chat: TelegramChat,
+        offsetId: Int,
+        limit: Int,
+    ): List<TelegramVideoItem> {
+        val resp = invokeOnHomeDc {
+            val w = TlWriter(96).writeInt(TlIds.MESSAGES_GET_HISTORY)
+            writeInputPeer(w, chat)
+            w.writeInt(offsetId) // offset_id
+                .writeInt(0) // offset_date
+                .writeInt(0) // add_offset
+                .writeInt(limit.coerceIn(1, 50))
+                .writeInt(0) // max_id
+                .writeInt(0) // min_id
+                .writeLong(0L) // hash
+            w.toByteArray()
+        }
+        return parseMessagesResponse(resp, chat)
     }
 
     private fun searchMessagesWithFilter(

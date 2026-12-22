@@ -236,7 +236,7 @@ class TMPlayerUnitTest {
         assertNotNull(duneCard)
         assertTrue(duneCard!!.title.contains("Dune", ignoreCase = true))
         assertEquals(2024, duneCard.year)
-        assertTrue(duneCard.posterUrl!!.startsWith("https://image.tmdb.org/t/p/w500/"))
+        assertTrue(duneCard.posterUrl!!.startsWith("https://wsrv.nl/?url=image.tmdb.org/t/p/w500/"))
 
         val duneFull = tmdb.fetchFullDetails(duneCard)
         assertNotNull(duneFull)
@@ -253,6 +253,15 @@ class TMPlayerUnitTest {
         val bbFull = tmdb.fetchFullDetails(bbCard, bbParsed.season, bbParsed.episode)
         assertNotNull(bbFull)
         assertEquals("Pilot", bbFull!!.episodeName)
+
+        // Verify Jio-proof Cinemeta fallback directly (with no TMDB key)
+        val cinemetaOnly = TmdbMetadataClient(apiKeyProvider = { "" }, allowCinemetaFallback = true)
+        val cmCard = cinemetaOnly.searchCard(duneParsed)
+        assertNotNull(cmCard)
+        assertTrue(cmCard!!.posterUrl!!.startsWith("https://images.metahub.space/"))
+        val cmFull = cinemetaOnly.fetchFullDetails(cmCard)
+        assertNotNull(cmFull)
+        assertTrue(cmFull!!.genres.isNotEmpty())
     }
 
     @Test

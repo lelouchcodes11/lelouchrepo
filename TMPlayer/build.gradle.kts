@@ -4,7 +4,7 @@ dependencies {
     testImplementation(kotlin("test"))
 }
 
-version = 4
+version = 5
 
 cloudstream {
     description = "Stream videos directly from your Telegram chats & channels (inspired by TMPlayer) with TMDB HD posters, backdrops, cast, ratings & trailers. Log in via QR code or phone in Settings and pick chats for Home catalog rows."
