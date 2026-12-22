@@ -1,0 +1,25 @@
+[
+    {
+        "iconUrl": "https://raw.githubusercontent.com/dracu-lah/TMPlayer/main/fastlane/metadata/android/en-US/images/icon.png",
+        "fileHash": "sha256-dad0d7fd64db57469a5cf07c5397dcba9cf3f2345074bea4a69fb60f5bb6c339",
+        "apiVersion": 1,
+        "repositoryUrl": "https://github.com/lelouchcodes11/lelouchrepo",
+        "fileSize": 172593,
+        "status": 1,
+        "language": "en",
+        "authors": [
+            "lelouchcodes11"
+        ],
+        "tvTypes": [
+            "Movie",
+            "TvSeries",
+            "Anime",
+            "Others"
+        ],
+        "version": 5,
+        "internalName": "TMPlayer",
+        "description": "Stream videos directly from your Telegram chats & channels (inspired by TMPlayer) with TMDB HD posters, backdrops, cast, ratings & trailers. Log in via QR code or phone in Settings and pick chats for Home catalog rows.",
+        "url": "https://raw.githubusercontent.com/lelouchcodes11/lelouchrepo/builds/TMPlayer.cs3",
+        "name": "TMPlayer"
+    }
+]
