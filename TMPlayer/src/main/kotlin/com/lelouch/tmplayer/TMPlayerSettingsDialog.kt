@@ -429,6 +429,17 @@ internal object TMPlayerSettingsDialog {
             accountRow.addView(logoutBtn)
             rootContainer.addView(accountRow)
 
+            val tmdbToggle = CheckBox(context).apply {
+                text = "TMDB HD Posters, Backdrops, Cast & Ratings"
+                setTextColor(Color.WHITE)
+                isChecked = prefs.isTmdbEnabled()
+                setPadding(dp(4), dp(4), dp(4), dp(10))
+                setOnCheckedChangeListener { _, checked ->
+                    prefs.setTmdbEnabled(checked)
+                }
+            }
+            rootContainer.addView(tmdbToggle)
+
             rootContainer.addView(makeLabel("Select Chats for Home Catalog Rows", 15f, bold = true))
             rootContainer.addView(
                 makeLabel(

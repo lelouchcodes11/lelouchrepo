@@ -57,25 +57,40 @@ internal class TMPlayerPrefs(context: Context) : TelegramSessionStore {
         editor.apply()
     }
 
+    private fun decodeObfHex(hex: String, seed: Int): String {
+        val clean = hex.trim()
+        if (clean.length < 32 || clean.length % 2 != 0) return ""
+        val out = ByteArray(clean.length / 2)
+        for (i in out.indices) {
+            val byteVal = clean.substring(i * 2, i * 2 + 2).toIntOrNull(16) ?: return ""
+            out[i] = (byteVal xor ((seed + i * 17) and 0xff)).toByte()
+        }
+        return String(out, Charsets.UTF_8).trim()
+    }
+
     private fun bakedApiId(): Int {
         val obf = BuildConfig.TG_API_ID_OBF
         return if (obf != 0) (obf xor 0x3C5A791B) else 0
     }
 
-    private fun bakedApiHash(): String {
-        val hex = BuildConfig.TG_API_HASH_OBF.trim()
-        if (hex.length < 32 || hex.length % 2 != 0) return ""
-        val mask = 0x5A
-        val out = ByteArray(hex.length / 2)
-        for (i in out.indices) {
-            val byteVal = hex.substring(i * 2, i * 2 + 2).toIntOrNull(16) ?: return ""
-            out[i] = (byteVal xor ((mask + i * 17) and 0xff)).toByte()
-        }
-        return String(out, Charsets.UTF_8).trim()
-    }
+    private fun bakedApiHash(): String = decodeObfHex(BuildConfig.TG_API_HASH_OBF, 0x5A)
+
+    private fun bakedTmdbKey(): String = decodeObfHex(BuildConfig.TMDB_API_KEY_OBF, 0x6D)
 
     fun hasBakedCredentials(): Boolean =
         bakedApiId() > 0 && bakedApiHash().length >= 16
+
+    fun tmdbApiKey(): String {
+        val override = prefs.getString(KEY_OVERRIDE_TMDB_KEY, "").orEmpty().trim()
+        if (override.length >= 16) return override
+        return bakedTmdbKey()
+    }
+
+    fun isTmdbEnabled(): Boolean = prefs.getBoolean(KEY_TMDB_ENABLED, true)
+
+    fun setTmdbEnabled(enabled: Boolean) {
+        prefs.edit().putBoolean(KEY_TMDB_ENABLED, enabled).apply()
+    }
 
     override fun apiId(): Int {
         val baked = bakedApiId()
@@ -131,6 +146,8 @@ internal class TMPlayerPrefs(context: Context) : TelegramSessionStore {
         private const val KEY_SELECTED_CHATS = "selected_chats_json"
         private const val KEY_OVERRIDE_API_ID = "override_api_id"
         private const val KEY_OVERRIDE_API_HASH = "override_api_hash"
+        private const val KEY_TMDB_ENABLED = "tmdb_enabled"
+        private const val KEY_OVERRIDE_TMDB_KEY = "override_tmdb_key"
 
         private val jsonMapper = ObjectMapper()
 

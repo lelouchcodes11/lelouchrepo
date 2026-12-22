@@ -38,6 +38,7 @@ fun resolveSecret(key: String): String =
 
 extra["tgApiId"] = resolveSecret("TG_API_ID").toIntOrNull() ?: 0
 extra["tgApiHash"] = resolveSecret("TG_API_HASH")
+extra["tmdbApiKey"] = resolveSecret("TMDB_API_KEY")
 
 fun Project.cloudstream(configuration: CloudstreamExtension.() -> Unit) =
     extensions.getByName<CloudstreamExtension>("cloudstream").configuration()

@@ -192,6 +192,70 @@ class TMPlayerUnitTest {
     }
 
     @Test
+    fun mediaTitleParserHandlesMessyTelegramReleases() {
+        val dune = MediaTitleParser.parse("Dune.Part.Two.2024.2160p.WEB-DL.DDP5.1.Atmos.H.265-FLUX.mkv", "")
+        assertEquals("Dune Part Two", dune.cleanTitle)
+        assertEquals(2024, dune.year)
+        assertFalse(dune.isTv)
+
+        val kalki = MediaTitleParser.parse("[TG @MoviesHub] Kalki 2898 AD (2024) 1080p Telugu HDRip ESub.mkv", "")
+        assertEquals("Kalki 2898 AD", kalki.cleanTitle)
+        assertEquals(2024, kalki.year)
+        assertFalse(kalki.isTv)
+
+        val bb = MediaTitleParser.parse("Breaking.Bad.S02E07.Negro.y.Azul.1080p.BluRay.x264.mkv", "")
+        assertEquals("Breaking Bad", bb.cleanTitle)
+        assertEquals(2, bb.season)
+        assertEquals(7, bb.episode)
+        assertTrue(bb.isTv)
+
+        val st = MediaTitleParser.parse("Stranger Things Season 4 Episode 9 (2022) 4K HDR.mkv", "")
+        assertEquals("Stranger Things", st.cleanTitle)
+        assertEquals(2022, st.year)
+        assertEquals(4, st.season)
+        assertEquals(9, st.episode)
+        assertTrue(st.isTv)
+
+        val fallback = MediaTitleParser.parse("VID_20240501.mp4", "Oppenheimer (2023) 1080p Dual Audio\n@SomeChannel")
+        assertEquals("Oppenheimer", fallback.cleanTitle)
+        assertEquals(2023, fallback.year)
+    }
+
+    @Test
+    fun liveTmdbSearchAndFullDetails() {
+        val hex = BuildConfig.TMDB_API_KEY_OBF.trim()
+        assertTrue("Expected baked TMDB key in BuildConfig", hex.length >= 32)
+        val raw = ByteArray(hex.length / 2) { i ->
+            (hex.substring(i * 2, i * 2 + 2).toInt(16) xor ((0x6D + i * 17) and 0xff)).toByte()
+        }
+        val key = String(raw, Charsets.UTF_8).trim()
+        val tmdb = TmdbMetadataClient(apiKeyProvider = { key })
+
+        val duneParsed = MediaTitleParser.parse("Dune.Part.Two.2024.2160p.WEB-DL.mkv", "")
+        val duneCard = tmdb.searchCard(duneParsed)
+        assertNotNull(duneCard)
+        assertTrue(duneCard!!.title.contains("Dune", ignoreCase = true))
+        assertEquals(2024, duneCard.year)
+        assertTrue(duneCard.posterUrl!!.startsWith("https://image.tmdb.org/t/p/w500/"))
+
+        val duneFull = tmdb.fetchFullDetails(duneCard)
+        assertNotNull(duneFull)
+        assertNotNull(duneFull!!.backdropUrl)
+        assertTrue(duneFull.genres.isNotEmpty())
+        assertTrue(duneFull.cast.isNotEmpty())
+        assertTrue((duneFull.voteAverage ?: 0.0) > 7.0)
+        assertTrue(duneFull.imdbId?.startsWith("tt") == true)
+
+        val bbParsed = MediaTitleParser.parse("Breaking.Bad.S01E01.1080p.mkv", "")
+        val bbCard = tmdb.searchCard(bbParsed)
+        assertNotNull(bbCard)
+        assertTrue(bbCard!!.isTv)
+        val bbFull = tmdb.fetchFullDetails(bbCard, bbParsed.season, bbParsed.episode)
+        assertNotNull(bbFull)
+        assertEquals("Pilot", bbFull!!.episodeName)
+    }
+
+    @Test
     fun liveTelegramDc2HandshakeAndConfig() {
         // Verifies live MTProto 2.0 DH-2048 handshake (req_pq_multi -> RSA_PAD -> req_DH_params -> set_client_DH_params -> dh_gen_ok)
         // against Telegram's real production DC2 server without needing any user login.
