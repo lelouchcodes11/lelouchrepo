@@ -4,7 +4,7 @@ dependencies {
     testImplementation(kotlin("test"))
 }
 
-version = 2
+version = 3
 
 cloudstream {
     description = "Stream videos directly from your Telegram chats & channels (inspired by TMPlayer). Log in via QR code or phone number in Settings and pick chats for Home catalog rows."
@@ -23,7 +23,7 @@ cloudstream {
     requiresResources = false
     language = "en"
 
-    iconUrl = "https://raw.githubusercontent.com/dracu-lah/TMPlayer/main/art/player.svg"
+    iconUrl = "https://raw.githubusercontent.com/dracu-lah/TMPlayer/main/fastlane/metadata/android/en-US/images/icon.png"
 }
 
 android {
